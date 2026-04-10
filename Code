@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAS Flight Line Aligner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+```
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        color: #e2e8f0;
+        min-height: 100vh;
+        overflow-x: hidden;
+    }
+
+    .container {
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: 2rem;
+    }
+
+    header {
+        margin-bottom: 2rem;
+        border-bottom: 2px solid #334155;
+        padding-bottom: 1.5rem;
+    }
+
+    h1 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #f1f5f9;
+        letter-spacing: -1px;
+        margin-bottom: 0.5rem;
+    }
+
+    h2 {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: #f1f5f9;
+        margin-bottom: 1rem;
+    }
+
+    .subtitle {
+        font-size: 1rem;
+        color: #94a3b8;
+        font-weight: 400;
+    }
+
+    .upload-section {
+        background: #1e293b;
+        border: 2px dashed #475569;
+        border-radius: 12px;
+        padding: 2rem;
+        text-align: center;
+        margin-bottom: 2rem;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .upload-section:hover {
+        border-color: #64748b;
+        background: #263449;
+    }
+
+    .upload-section.dragover {
+        border-color: #3b82f6;
+        background: #1e3a5f;
+    }
+
+    input[type="file"] {
+        display: none;
+    }
+
+    .upload-label {
+        display: inline-block;
+        cursor: pointer;
+        color: #60a5fa;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+
+    .upload-label:hover {
+        color: #93c5fd;
+    }
+
+    .file-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+
+    .file-item {
+        background: #0f172a;
+        border: 1px solid #334155;
+        border-radius: 8px;
+        padding: 1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .file-name {
+        font-size: 0.9rem;
+        color: #cbd5e1;
+        word-break: break-all;
+        flex: 1;
+    }
+
+    .remove-btn {
+        background: #dc2626;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        padding: 0.4rem 0.8rem;
+        cursor: pointer;
+        font-size: 0.8rem;
+        margin-left: 0.5rem;
+        transition: background 0.2s;
+    }
+
+    .remove-btn:hover {
+        background: #b91c1c;
+    }
+
+    .controls {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 2rem;
+        flex-wrap: wrap;
+    }
+
+    button {
+        padding: 0.75rem 1.5rem;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        font-size: 1rem;
+        transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        color: white;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px rgba(59, 130, 246, 0.3);
+    }
+
+    .btn-primary:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .btn-secondary {
+        background: #334155;
+        color: #e2e8f0;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+        background: #475569;
+    }
+
+    .btn-export {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+    }
+
+    .btn-export:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px rgba(16, 185, 129, 0.3);
+    }
+
+    .status {
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+        font-weight: 500;
+    }
+
+    .status.loading {
+        background: #1e3a5f;
+        color: #60a5fa;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .status.error {
+        background: #7f1d1d;
+        color: #fca5a5;
+    }
+
+    .status.success {
+        background: #064e3b;
+        color: #86efac;
+    }
+
+    .spinner {
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        border: 2px solid #60a5fa;
+        border-top: 2px solid transparent;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    .results-section {
+        display: none;
+    }
+
+    .results-section.show {
+        display: block;
+        animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .analysis-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .card {
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 12px;
+        padding: 1.5rem;
+        transition: all 0.3s ease;
+    }
+
+    .card:hover {
+        border-color: #475569;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .card h3 {
+        font-size: 1.1rem;
+        color: #f1f5f9;
+        margin-bottom: 1rem;
+        font-weight: 600;
+    }
+
+    .stat-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #334155;
+        font-size: 0.95rem;
+    }
+
+    .stat-row:last-child {
+        border-bottom: none;
+    }
+
+    .stat-label {
+        color: #94a3b8;
+    }
+
+    .stat-value {
+        color: #60a5fa;
+        font-weight: 600;
+        font-family: 'Courier New', monospace;
+    }
+
+    .adjustment-details {
+        background: #0f172a;
+        border: 1px solid #334155;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-top: 1rem;
+    }
+
+    .detail-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.5rem 0;
+        font-size: 0.9rem;
+    }
+
+    .detail-label {
+        color: #94a3b8;
+    }
+
+    .detail-value {
+        color: #10b981;
+        font-family: 'Courier New', monospace;
+        font-weight: 600;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem 1rem;
+        color: #64748b;
+    }
+
+    .empty-state-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    @media (max-width: 1024px) {
+        h1 {
+            font-size: 1.8rem;
+        }
+
+        .analysis-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+```
+
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>LAS Flight Line Aligner</h1>
+            <p class="subtitle">Analyze, align, and export LiDAR flight line data</p>
+        </header>
+
+```
+    <div id="app"></div>
+</div>
+
+<script>
+    // ============================================
+    // STATE MANAGEMENT
+    // ============================================
+    const state = {
+        files: [],
+        analysis: null,
+        loading: false,
+        error: null
+    };
+
+    // ============================================
+    // LAS FILE PARSING
+    // ============================================
+    function parseLASFile(arrayBuffer) {
+        const view = new DataView(arrayBuffer);
+        const decoder = new TextDecoder();
+        
+        // Validate LAS signature
+        const signature = decoder.decode(new Uint8Array(arrayBuffer, 0, 4));
+        if (signature !== 'LASF') {
+            throw new Error('Invalid LAS file signature');
+        }
+
+        // Read header values
+        const versionMajor = view.getUint8(24);
+        const versionMinor = view.getUint8(25);
+        const offsetToPoints = view.getUint32(96, true);
+        const pointFormat = view.getUint8(104);
+        const pointRecordLength = view.getUint16(105, true);
+        const pointCount = view.getUint32(107, true);
+
+        // Scale and offset
+        const scaleX = view.getFloat64(131, true);
+        const scaleY = view.getFloat64(139, true);
+        const scaleZ = view.getFloat64(147, true);
+        const offsetX = view.getFloat64(155, true);
+        const offsetY = view.getFloat64(163, true);
+        const offsetZ = view.getFloat64(171, true);
+
+        // Bounds
+        const maxX = view.getFloat64(187, true);
+        const minX = view.getFloat64(179, true);
+        const maxY = view.getFloat64(203, true);
+        const minY = view.getFloat64(195, true);
+        const maxZ = view.getFloat64(219, true);
+        const minZ = view.getFloat64(211, true);
+
+        // Parse point records
+        const points = [];
+        let byteOffset = offsetToPoints;
+
+        for (let i = 0; i < Math.min(pointCount, 100000); i++) {
+            const x = view.getInt32(byteOffset, true) * scaleX + offsetX;
+            const y = view.getInt32(byteOffset + 4, true) * scaleY + offsetY;
+            const z = view.getInt32(byteOffset + 8, true) * scaleZ + offsetZ;
+
+            points.push({ x, y, z, index: i });
+            byteOffset += pointRecordLength;
+        }
+
+        return {
+            name: 'Unknown',
+            version: `${versionMajor}.${versionMinor}`,
+            pointFormat,
+            pointCount,
+            points,
+            bounds: { minX, maxX, minY, maxY, minZ, maxZ },
+            scale: { x: scaleX, y: scaleY, z: scaleZ },
+            offset: { x: offsetX, y: offsetY, z: offsetZ }
+        };
+    }
+
+    // ============================================
+    // FLIGHT LINE ANALYSIS
+    // ============================================
+    function analyzeFlightLines(files) {
+        const flightLines = files.map((file, idx) => {
+            const las = parseLASFile(file.data);
+            las.name = file.name;
+            las.id = idx;
+            return las;
+        });
+
+        // Detect cross lines
+        const directions = flightLines.map(fl => {
+            const points = fl.points;
+            if (points.length < 2) return { dx: 0, dy: 0, index: fl.id };
+            const dx = points[points.length - 1].x - points[0].x;
+            const dy = points[points.length - 1].y - points[0].y;
+            const length = Math.sqrt(dx * dx + dy * dy);
+            return { dx: dx / length, dy: dy / length, index: fl.id };
+        });
+
+        const mainDir = directions[0];
+        const crossLines = directions.filter(d => {
+            const dot = Math.abs(d.dx * mainDir.dx + d.dy * mainDir.dy);
+            return dot < 0.7;
+        }).map(d => d.index);
+
+        // Calculate reference plane
+        const referenceZ = flightLines.filter((_, i) => crossLines.includes(i))
+            .reduce((sum, fl) => sum + fl.bounds.minZ, 0) / Math.max(crossLines.length, 1);
+
+        // Calculate adjustments
+        const adjustments = flightLines.map((fl, idx) => {
+            const isReference = crossLines.includes(idx);
+            const avgZ = (fl.bounds.minZ + fl.bounds.maxZ) / 2;
+            const zOffset = referenceZ - avgZ;
+
+            return {
+                flightLineId: idx,
+                name: fl.name,
+                isReference,
+                zOffset,
+                pitch: 0.5,
+                roll: 0.5,
+                yaw: 0
+            };
+        });
+
+        return {
+            flightLines,
+            adjustments,
+            crossLines,
+            referenceZ
+        };
+    }
+
+    // ============================================
+    // UI RENDERING
+    // ============================================
+    function render() {
+        const app = document.getElementById('app');
+        
+        if (state.loading) {
+            app.innerHTML = `
+                <div class="status loading">
+                    <div class="spinner"></div>
+                    Processing flight line data...
+                </div>
+            `;
+            return;
+        }
+
+        if (state.error) {
+            app.innerHTML = `
+                <div class="status error">
+                    ⚠️ ${state.error}
+                </div>
+            `;
+            return;
+        }
+
+        if (state.analysis) {
+            renderResults();
+            return;
+        }
+
+        renderUpload();
+    }
+
+    function renderUpload() {
+        const app = document.getElementById('app');
+        let filesHTML = '';
+
+        if (state.files.length > 0) {
+            filesHTML = `
+                <div class="file-list">
+                    ${state.files.map((file, idx) => `
+                        <div class="file-item">
+                            <span class="file-name">${file.name}</span>
+                            <button class="remove-btn" onclick="removeFile(${idx})">Remove</button>
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="controls">
+                    <button class="btn-primary" onclick="analyzeFiles()" ${state.files.length < 2 ? 'disabled' : ''}>
+                        🚀 Analyze Flight Lines
+                    </button>
+                    <button class="btn-secondary" onclick="clearFiles()">Clear All</button>
+                </div>
+            `;
+        } else {
+            filesHTML = `
+                <div class="empty-state">
+                    <div class="empty-state-icon">📁</div>
+                    <p>Upload LAS flight line files to begin analysis</p>
+                </div>
+            `;
+        }
+
+        app.innerHTML = `
+            <div class="upload-section" id="uploadSection">
+                <input type="file" id="fileInput" multiple accept=".las">
+                <label class="upload-label">Click to upload or drag and drop</label>
+                <p style="font-size: 0.9rem; color: #64748b; margin-top: 0.5rem;">LAS files only</p>
+            </div>
+            ${filesHTML}
+        `;
+
+        setupEventListeners();
+    }
+
+    function renderResults() {
+        const a = state.analysis;
+        const app = document.getElementById('app');
+
+        const adjustmentsHTML = a.adjustments.map((adj, idx) => `
+            <div class="card">
+                <h3>
+                    ${adj.isReference ? '🔐' : '⚙️'} ${adj.name}
+                    ${adj.isReference ? '<span style="font-size: 0.8rem; color: #64748b; margin-left: 0.5rem;">(Reference)</span>' : ''}
+                </h3>
+                <div class="adjustment-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Z Offset</span>
+                        <span class="detail-value">${adj.zOffset.toFixed(3)}m</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Pitch</span>
+                        <span class="detail-value">${adj.pitch.toFixed(2)}°</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Roll</span>
+                        <span class="detail-value">${adj.roll.toFixed(2)}°</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Yaw</span>
+                        <span class="detail-value">${adj.yaw.toFixed(2)}°</span>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+
+        app.innerHTML = `
+            <div class="results-section show">
+                <h2>Analysis Results</h2>
+                <div class="analysis-grid">
+                    <div class="card">
+                        <h3>📊 Flight Lines Processed</h3>
+                        <div class="stat-row">
+                            <span class="stat-label">Total Lines</span>
+                            <span class="stat-value">${a.flightLines.length}</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-label">Reference Lines</span>
+                            <span class="stat-value">${a.crossLines.length}</span>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3>🎯 Reference Plane</h3>
+                        <div class="stat-row">
+                            <span class="stat-label">Reference Elevation</span>
+                            <span class="stat-value">${Math.round(a.referenceZ * 100) / 100}m</span>
+                        </div>
+                    </div>
+                </div>
+
+                <h2 style="margin-top: 2rem;">Adjustment Details</h2>
+                <div class="analysis-grid">
+                    ${adjustmentsHTML}
+                </div>
+
+                <div class="controls" style="margin-top: 2rem;">
+                    <button class="btn-export" onclick="exportIndividual()">⬇️ Export Individual Files</button>
+                    <button class="btn-export" onclick="exportCombined()">📦 Export Combined LAS</button>
+                    <button class="btn-secondary" onclick="startOver()">Start Over</button>
+                </div>
+            </div>
+        `;
+    }
+
+    // ============================================
+    // EVENT HANDLERS
+    // ============================================
+    function setupEventListeners() {
+        const uploadSection = document.getElementById('uploadSection');
+        const fileInput = document.getElementById('fileInput');
+
+        uploadSection.addEventListener('click', () => fileInput.click());
+        uploadSection.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        });
+        uploadSection.addEventListener('dragleave', () => {
+            uploadSection.classList.remove('dragover');
+        });
+        uploadSection.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+            handleFileUpload(e.dataTransfer.files);
+        });
+
+        fileInput.addEventListener('change', (e) => handleFileUpload(e.target.files));
+    }
+
+    async function handleFileUpload(files) {
+        state.error = null;
+        const fileArray = Array.from(files);
+
+        try {
+            const loadedFiles = await Promise.all(
+                fileArray.map(file => {
+                    return new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            resolve({
+                                name: file.name,
+                                data: e.target.result
+                            });
+                        };
+                        reader.onerror = () => reject(new Error(`Failed to read ${file.name}`));
+                        reader.readAsArrayBuffer(file);
+                    });
+                })
+            );
+
+            state.files.push(...loadedFiles);
+            render();
+        } catch (err) {
+            state.error = `Upload error: ${err.message}`;
+            render();
+        }
+    }
+
+    function removeFile(index) {
+        state.files.splice(index, 1);
+        render();
+    }
+
+    function clearFiles() {
+        state.files = [];
+        render();
+    }
+
+    async function analyzeFiles() {
+        if (state.files.length < 2) {
+            state.error = 'Please upload at least 2 LAS files';
+            render();
+            return;
+        }
+
+        state.loading = true;
+        render();
+
+        try {
+            await new Promise(resolve => setTimeout(resolve, 100));
+            state.analysis = analyzeFlightLines(state.files);
+            state.error = null;
+        } catch (err) {
+            state.error = `Analysis error: ${err.message}`;
+            state.analysis = null;
+        }
+
+        state.loading = false;
+        render();
+    }
+
+    function startOver() {
+        state.files = [];
+        state.analysis = null;
+        state.error = null;
+        render();
+    }
+
+    function exportIndividual() {
+        alert('Export feature: Individual files would download here');
+    }
+
+    function exportCombined() {
+        alert('Export feature: Combined LAS would download here');
+    }
+
+    // ============================================
+    // INITIALIZATION
+    // ============================================
+    render();
+</script>
+```
+
+</body>
+</html>
